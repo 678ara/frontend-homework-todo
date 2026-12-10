@@ -3,6 +3,18 @@ import { useUserStore } from '@/stores/user'
 
 const routes = [
   {
+    path: '/applications',
+    name: 'my-applications',
+    component: () => import('../views/MyApplicationsView.vue'),
+    meta: { title: '我的申请', requiresAuth: true },
+  },
+  {
+    path: '/activities/:id/applications',
+    name: 'application-review',
+    component: () => import('../views/ApplicationReviewView.vue'),
+    meta: { title: '申请审核', requiresAuth: true },
+  },
+  {
     path: '/',
     name: 'home',
     component: () => import('../views/HomeView.vue'),

@@ -10,11 +10,15 @@ import { fetchActivityById, fetchRelated } from '@/api/activity'
 import { campusMap, categoryMap } from '@/mock/activities'
 import { countdown, formatRange, monthDay, percent } from '@/utils/format'
 import { useUserStore } from '@/stores/user'
+import { useApplicationStore } from '@/stores/application'
+import { applicationStatusLabels } from '@/services/applications'
 import { useToast } from '@/composables/useToast'
 
 const route = useRoute()
 const router = useRouter()
 const user = useUserStore()
+const applications = useApplicationStore()
+const isOrganizer = computed(() => state.value.activity?.organizer.id === user.currentUser?.id)
 const { toast } = useToast()
 
 const state = ref({ loading: true, error: '', activity: null, related: [] })
@@ -34,7 +38,7 @@ const isFav = computed(() =>
   state.value.activity ? user.isFavorite(state.value.activity.id) : false,
 )
 const application = computed(() =>
-  state.value.activity ? user.applicationOf(state.value.activity.id) : null,
+  state.value.activity ? applications.applicationOf(state.value.activity.id) : null,
 )
 
 /** 按活动类型生成一句发起人说明，避免详情页只有字段没有上下文 */
@@ -55,7 +59,7 @@ const organizerNote = computed(() => {
 const canApply = computed(() => {
   const a = state.value.activity
   if (!a) return false
-  return a.status === 'recruiting' || a.status === 'closing'
+  return !isOrganizer.value && (a.status === 'recruiting' || a.status === 'closing')
 })
 
 async function load(id) {
@@ -102,18 +106,26 @@ function openApply() {
 }
 
 function submitApply() {
+  if (submitting.value) return
   submitting.value = true
-  setTimeout(() => {
-    user.apply(state.value.activity.id, note.value.trim())
-    submitting.value = false
+  try {
+    applications.submit(state.value.activity.id, note.value)
     applyOpen.value = false
     toast('申请已提交，等待发起者审核', 'success')
-  }, 480)
+  } catch (error) {
+    toast(error.message, 'error')
+  } finally {
+    submitting.value = false
+  }
 }
 
 function cancelApply() {
-  user.cancelApply(state.value.activity.id)
-  toast('已撤回申请', 'info')
+  try {
+    applications.cancel(application.value.id)
+    toast('已撤回申请', 'info')
+  } catch (error) {
+    toast(error.message, 'error')
+  }
 }
 
 watch(
@@ -298,17 +310,34 @@ watch(
                 {{ left.over ? '报名已截止' : `报名截止：${left.text}` }}
               </p>
 
-              <template v-if="application">
+              <template v-if="isOrganizer">
+                <RouterLink
+                  class="btn btn--primary btn--block"
+                  :to="{ name: 'application-review', params: { id: state.activity.id } }"
+                  >审核申请</RouterLink
+                >
+              </template>
+              <template
+                v-else-if="application && ['pending', 'approved'].includes(application.status)"
+              >
                 <div class="applied">
                   <span class="applied-dot" />
-                  申请已提交，等待发起者审核
+                  {{ applicationStatusLabels[application.status] }}
                 </div>
-                <button class="btn btn--ghost btn--block" type="button" @click="cancelApply">
+                <button
+                  v-if="application.status === 'pending'"
+                  class="btn btn--ghost btn--block"
+                  type="button"
+                  @click="cancelApply"
+                >
                   撤回申请
                 </button>
               </template>
 
               <template v-else>
+                <p v-if="application">
+                  上次申请：{{ applicationStatusLabels[application.status] }}
+                </p>
                 <button
                   class="btn btn--primary btn--lg btn--block"
                   type="button"
@@ -340,8 +369,9 @@ watch(
               </div>
 
               <p class="apply-note">
-                提交后发起者能看到你的备注，一般一天内回复，结果在个人中心能查到。请勿在备注中填写身份证号等敏感信息。
+                提交后由发起者审核，通过后占用一个名额。请勿在备注中填写敏感信息。
               </p>
+              <RouterLink :to="{ name: 'my-applications' }">查看我的申请</RouterLink>
             </div>
 
             <div class="tip-card">
