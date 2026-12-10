@@ -32,11 +32,17 @@ npm run preview
 
 ```text
 src/
-  components/   可复用组件
-  router/       路由配置
-  stores/       Pinia 全局状态
-  styles/       全局样式
+  api/          请求层（当前为 Mock 实现，接后端只改这里）
+  components/   可复用组件（activity/ 卡片徽标、common/ 通用组件、layout/ 布局）
+  composables/  组合式函数（全局提示、深浅色主题）
+  mock/         演示数据与类型/校区/状态字典
+  router/       路由配置与登录守卫
+  stores/       Pinia 全局状态（用户、筛选条件）
+  styles/       全局样式与设计令牌
+  utils/        日期、倒计时、类型色等纯函数
   views/        路由页面
+public/         静态资源（站点图标）
+screenshots/    功能截图
 docs/           需求、DDL、报告素材和测试记录
 .github/        自动部署、Issue 和 PR 模板
 ```
