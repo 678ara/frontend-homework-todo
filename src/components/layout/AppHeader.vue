@@ -19,6 +19,7 @@ const navs = [
   { name: 'activities', label: '活动广场' },
   { name: 'publish', label: '发布活动' },
   { name: 'profile', label: '个人中心' },
+  { name: 'my-applications', label: '我的申请' },
 ]
 
 const isActive = (name) =>
