@@ -71,6 +71,7 @@ export const STATUS_MAP = {
   closed: { label: '报名已截止', tone: 'muted' },
   full: { label: '已满员', tone: 'muted' },
   ended: { label: '已结束', tone: 'muted' },
+  cancelled: { label: '已取消', tone: 'danger' },
 }
 
 const DAY = 86400000
