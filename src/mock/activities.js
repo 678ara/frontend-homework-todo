@@ -85,7 +85,7 @@ const hoursAgo = (h) => new Date(Date.now() - h * 3600000).toISOString()
 
 /* 演示数据：26 条活动，覆盖 8 个类型、3 个地点、5 种状态。
    字段与接口约定一致；接入后端后删除本文件。 */
-export const activities = [
+const seedActivities = [
   {
     id: 'a1001',
     title: '数学建模国赛队友招募：还差一个会编程的',
@@ -783,3 +783,11 @@ export const activities = [
     createdAt: hoursAgo(260),
   },
 ]
+
+export const activities = seedActivities.map((activity) => ({
+  ...activity,
+  organizer: {
+    ...activity.organizer,
+    id: activity.organizer.id || `u_host_${activity.id}`,
+  },
+}))

@@ -4,7 +4,8 @@
      GET /api/activities/:id
      GET /api/activities/:id/related
      GET /api/activities/facets */
-import { activities, categoryMap } from '@/mock/activities'
+import { activities, categoryMap } from '../mock/activities.js'
+import { joinedCount } from '../services/applications.js'
 
 export const MOCK_FAIL_KEY = 'campuslink:mock-fail'
 
@@ -33,7 +34,10 @@ export function resolveStatus(activity, now = Date.now()) {
   return 'recruiting'
 }
 
-const withStatus = (a) => ({ ...a, status: resolveStatus(a) })
+const withStatus = (a) => {
+  const activity = { ...a, joined: joinedCount(a) }
+  return { ...activity, status: resolveStatus(activity) }
+}
 
 /* ---------- 关键词：标题 / 摘要 / 标签 / 主办方 / 场地 ---------- */
 function matchKeyword(a, keyword) {
