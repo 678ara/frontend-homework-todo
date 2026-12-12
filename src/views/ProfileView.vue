@@ -12,6 +12,7 @@ import ErrorState from '@/components/common/ErrorState.vue'
 import ListSkeleton from '@/components/common/ListSkeleton.vue'
 import { fetchActivities, resolveStatus } from '@/api/activity'
 import { joinedCount } from '@/services/applications'
+import { hideActivity, isHidden, removeActivity, restoreActivity } from '@/services/activityAdmin'
 import { useUserStore } from '@/stores/user'
 import { useApplicationStore } from '@/stores/application'
 import { useToast } from '@/composables/useToast'
@@ -33,7 +34,7 @@ const activeTab = ref(tabKeys.includes(route.query.tab) ? route.query.tab : 'pub
 const activities = ref([])
 const loading = ref(true)
 const error = ref('')
-const cancelTarget = ref(null)
+const confirmState = ref(null)
 
 const myPublished = computed(() =>
   activities.value.filter((item) => item.organizer?.id === user.currentUser?.id),
@@ -77,7 +78,7 @@ async function load() {
   error.value = ''
   try {
     // 现在只有 Mock 活动；C 的发布数据接入后，这里改成统一的活动查询
-    const res = await fetchActivities({ pageSize: 100 })
+    const res = await fetchActivities({ pageSize: 100, includeHidden: true })
     activities.value = res.list
   } catch (e) {
     error.value = e.message || '个人中心加载失败'
@@ -87,23 +88,74 @@ async function load() {
 }
 
 function liveStatus(activity) {
+  if (isHidden(activity.id)) return 'offline'
   return resolveStatus({ ...activity, joined: joinedCount(activity) })
 }
 
-function openCancel(application) {
-  cancelTarget.value = application
+function askConfirm(options) {
+  confirmState.value = options
 }
 
-function confirmCancel() {
-  const target = cancelTarget.value
-  if (!target) return
+async function runConfirm() {
+  const current = confirmState.value
+  if (!current) return
+  confirmState.value = null
   try {
-    applications.cancel(target.id)
-    cancelTarget.value = null
-    toast('已撤回申请', 'success')
+    await current.action()
+    toast(current.success || '操作成功', 'success')
   } catch (e) {
-    toast(e.message || '撤回失败', 'error')
+    toast(e.message || '操作失败', 'error')
   }
+}
+
+function openCancel(application) {
+  askConfirm({
+    title: '撤回申请',
+    message: `撤回「${application.activity?.title || '这条申请'}」后可以重新申请，确定吗？`,
+    confirmText: '确认撤回',
+    success: '已撤回申请',
+    action: () => applications.cancel(application.id),
+  })
+}
+
+function openOffline(activity) {
+  askConfirm({
+    title: '下架活动',
+    message: `下架「${activity.title}」后，活动广场将不再展示，但你可以随时重新上架。`,
+    confirmText: '下架',
+    success: '活动已下架',
+    action: async () => {
+      hideActivity(activity.id)
+      await load()
+    },
+  })
+}
+
+function openRestore(activity) {
+  askConfirm({
+    title: '重新上架',
+    message: `重新上架「${activity.title}」后，活动会回到活动广场。`,
+    confirmText: '重新上架',
+    success: '活动已重新上架',
+    action: async () => {
+      restoreActivity(activity.id)
+      await load()
+    },
+  })
+}
+
+function openRemove(activity) {
+  askConfirm({
+    title: '删除活动',
+    message: `删除「${activity.title}」后不可恢复，相关申请记录仍会保留。`,
+    confirmText: '确认删除',
+    danger: true,
+    success: '活动已删除',
+    action: async () => {
+      removeActivity(activity.id)
+      await load()
+    },
+  })
 }
 
 function changeTab(tab) {
@@ -186,6 +238,29 @@ watch(
                 >
                   查看活动
                 </RouterLink>
+                <button
+                  v-if="isHidden(item.id)"
+                  class="btn btn--ghost btn--sm"
+                  type="button"
+                  @click="openRestore(item)"
+                >
+                  重新上架
+                </button>
+                <button
+                  v-else
+                  class="btn btn--ghost btn--sm"
+                  type="button"
+                  @click="openOffline(item)"
+                >
+                  下架
+                </button>
+                <button
+                  class="btn btn--ghost btn--sm row-danger"
+                  type="button"
+                  @click="openRemove(item)"
+                >
+                  删除
+                </button>
               </div>
             </article>
           </div>
@@ -280,20 +355,25 @@ watch(
     </div>
 
     <BaseModal
-      :model-value="Boolean(cancelTarget)"
-      title="撤回申请"
+      :model-value="Boolean(confirmState)"
+      :title="confirmState?.title || '请确认'"
       @update:model-value="
         (open) => {
-          if (!open) cancelTarget = null
+          if (!open) confirmState = null
         }
       "
     >
-      <p class="confirm-text">
-        撤回「{{ cancelTarget?.activity?.title || '这条申请' }}」后可以重新申请，确定吗？
-      </p>
+      <p class="confirm-text">{{ confirmState?.message }}</p>
       <template #footer>
-        <button class="btn btn--ghost" type="button" @click="cancelTarget = null">取消</button>
-        <button class="btn btn--primary" type="button" @click="confirmCancel">确认撤回</button>
+        <button class="btn btn--ghost" type="button" @click="confirmState = null">取消</button>
+        <button
+          class="btn"
+          :class="confirmState?.danger ? 'btn--danger' : 'btn--primary'"
+          type="button"
+          @click="runConfirm"
+        >
+          {{ confirmState?.confirmText || '确定' }}
+        </button>
       </template>
     </BaseModal>
   </div>
@@ -415,6 +495,22 @@ watch(
   font-size: var(--fs-12);
   font-weight: 600;
   white-space: nowrap;
+}
+.row-danger {
+  color: var(--danger-500);
+}
+.row-danger:hover {
+  border-color: var(--danger-500);
+  background: var(--danger-50);
+  color: var(--danger-500);
+}
+.btn--danger {
+  background: var(--danger-500);
+  color: #fff;
+  box-shadow: none;
+}
+.btn--danger:hover {
+  filter: brightness(0.94);
 }
 .confirm-text {
   color: var(--ink-700);
