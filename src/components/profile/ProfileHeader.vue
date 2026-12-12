@@ -23,8 +23,7 @@ const subtitle = computed(() =>
         {{ initial }}
       </span>
       <div class="text">
-        <p class="eyebrow">个人中心</p>
-        <h1 class="name">{{ user.name }}</h1>
+        <h2 class="name">{{ user.name }}</h2>
         <p v-if="subtitle" class="meta">{{ subtitle }}</p>
         <p v-else class="meta">完善资料，让同学更了解你</p>
       </div>
@@ -48,7 +47,7 @@ const subtitle = computed(() =>
   padding: var(--sp-6);
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: var(--r-xl);
+  border-radius: var(--r-lg);
   box-shadow: var(--shadow-sm);
 }
 .identity {
@@ -72,14 +71,7 @@ const subtitle = computed(() =>
 .text {
   min-width: 0;
 }
-.eyebrow {
-  color: var(--brand-600);
-  font-size: var(--fs-11);
-  font-weight: 700;
-  letter-spacing: 0.08em;
-}
 .name {
-  margin-top: 2px;
   color: var(--ink-900);
   font-size: var(--fs-28);
   font-weight: 700;

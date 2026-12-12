@@ -124,6 +124,23 @@ watch(
 <template>
   <div class="page profile-page">
     <div class="container profile-container">
+      <header class="profile-page-head">
+        <nav class="crumb" aria-label="面包屑">
+          <RouterLink :to="{ name: 'home' }">首页</RouterLink>
+          <span>/</span>
+          <em>个人中心</em>
+        </nav>
+        <div class="head-row">
+          <div>
+            <h1 class="page-title">个人中心</h1>
+            <p class="page-sub">我的发布、申请和收藏，都收在这里。</p>
+          </div>
+          <RouterLink class="btn btn--ghost btn--sm" :to="{ name: 'activities' }">
+            去活动广场
+          </RouterLink>
+        </div>
+      </header>
+
       <ProfileHeader v-if="user.currentUser" :user="user.currentUser" :stats="stats" />
 
       <ProfileTabs :tabs="tabs" :active="activeTab" :counts="counts" @change="changeTab" />
@@ -287,7 +304,43 @@ watch(
   padding-top: var(--sp-8);
 }
 .profile-container {
-  max-width: 980px;
+  max-width: var(--maxw);
+}
+.profile-page-head {
+  margin-bottom: var(--sp-5);
+}
+.crumb {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: var(--sp-3);
+  color: var(--ink-400);
+  font-size: var(--fs-12);
+}
+.crumb a:hover {
+  color: var(--brand-600);
+}
+.crumb em {
+  color: var(--ink-700);
+  font-style: normal;
+}
+.head-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--sp-4);
+}
+.page-title {
+  color: var(--ink-900);
+  font-size: var(--fs-28);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+}
+.page-sub {
+  margin-top: 4px;
+  color: var(--ink-500);
+  font-size: var(--fs-13);
 }
 .panel {
   margin-top: var(--sp-5);
@@ -307,6 +360,15 @@ watch(
   border: 1px solid var(--line);
   border-radius: var(--r-lg);
   box-shadow: var(--shadow-xs);
+  transition:
+    border-color 0.16s var(--ease),
+    box-shadow 0.16s var(--ease),
+    transform 0.16s var(--ease);
+}
+.profile-row:hover {
+  border-color: var(--brand-300);
+  box-shadow: var(--shadow-sm);
+  transform: translateY(-1px);
 }
 .row-main {
   min-width: 0;
@@ -362,6 +424,13 @@ watch(
 @media (max-width: 720px) {
   .profile-page {
     padding-top: var(--sp-5);
+  }
+  .head-row {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .page-title {
+    font-size: var(--fs-22);
   }
   .profile-row {
     flex-direction: column;

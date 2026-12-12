@@ -28,10 +28,14 @@ defineEmits(['change'])
 
 <style scoped>
 .tabs {
-  display: flex;
-  gap: var(--sp-1);
+  display: inline-flex;
+  gap: 2px;
+  width: fit-content;
+  max-width: 100%;
   margin-top: var(--sp-5);
-  border-bottom: 1px solid var(--line);
+  padding: 4px;
+  border-radius: var(--r-pill);
+  background: var(--surface-2);
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -39,51 +43,53 @@ defineEmits(['change'])
   display: none;
 }
 .tab {
-  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 12px 14px;
+  height: 34px;
+  padding: 0 14px;
+  border-radius: var(--r-pill);
   color: var(--ink-500);
-  font-size: var(--fs-14);
+  font-size: var(--fs-13);
   white-space: nowrap;
+  transition:
+    color 0.16s var(--ease),
+    background 0.16s var(--ease);
 }
 .tab:hover {
   color: var(--ink-900);
 }
 .tab--active {
-  color: var(--ink-900);
-  font-weight: 600;
-}
-.tab--active::after {
-  content: '';
-  position: absolute;
-  right: 12px;
-  bottom: -1px;
-  left: 12px;
-  height: 2px;
-  border-radius: 2px;
   background: var(--brand-600);
+  color: #fff;
+  font-weight: 600;
+  box-shadow: var(--shadow-xs);
 }
 .count {
   min-width: 20px;
   height: 20px;
   padding: 0 6px;
   border-radius: var(--r-pill);
-  background: var(--surface-2);
+  background: var(--surface);
   color: var(--ink-500);
   font-size: var(--fs-11);
   line-height: 20px;
   text-align: center;
 }
 .tab--active .count {
-  background: var(--brand-50);
-  color: var(--brand-700);
+  background: rgba(255, 255, 255, 0.2);
+  color: #fff;
 }
 @media (max-width: 720px) {
+  .tabs {
+    width: 100%;
+  }
   .tab {
-    min-height: 44px;
-    padding: 10px 12px;
+    flex: 1;
+    justify-content: center;
+    min-height: 40px;
+    padding: 0 8px;
+    font-size: var(--fs-12);
   }
 }
 </style>
